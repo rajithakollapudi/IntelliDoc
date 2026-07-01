@@ -1,0 +1,25 @@
+# API keys
+.env
+
+# Cached embeddings and chat history (too large / personal)
+cache/
+chat_history.json
+
+# PDF files (large / copyright)
+*.pdf
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+env/
+ragenv/
+
+# VS Code
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db

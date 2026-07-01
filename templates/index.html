@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IntelliDoc — AI Document Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#f0f4ff;
+  --surface:rgba(255,255,255,0.75);
+  --border:rgba(139,92,246,0.15);
+  --purple:#8b5cf6;
+  --cyan:#06b6d4;
+  --pink:#ec4899;
+  --text:#1e1b4b;
+  --muted:rgba(100,90,160,0.6);
+}
+
+body{
+  background:linear-gradient(135deg,#f0f4ff 0%,#fdf2ff 40%,#eff6ff 70%,#f0fdf4 100%);
+  color:var(--text);
+  font-family:'Inter',sans-serif;
+  height:100vh;overflow:hidden;
+  display:flex;flex-direction:column;
+}
+
+/* ── Orbs ── */
+.orb{position:fixed;border-radius:50%;filter:blur(100px);pointer-events:none;animation:drift linear infinite}
+.orb1{width:700px;height:700px;background:var(--purple);opacity:.18;top:-250px;left:-150px;animation-duration:22s}
+.orb2{width:500px;height:500px;background:var(--cyan);opacity:.15;bottom:-200px;right:-100px;animation-duration:17s;animation-delay:-6s}
+.orb3{width:350px;height:350px;background:var(--pink);opacity:.12;top:40%;left:40%;animation-duration:28s;animation-delay:-12s}
+
+@keyframes drift{
+  0%{transform:translate(0,0) scale(1)}
+  25%{transform:translate(40px,-35px) scale(1.06)}
+  50%{transform:translate(25px,45px) scale(.95)}
+  75%{transform:translate(-35px,20px) scale(1.03)}
+  100%{transform:translate(0,0) scale(1)}
+}
+
+/* ── Header ── */
+.header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:1rem 2rem;
+  border-bottom:1px solid var(--border);
+  background:rgba(255,255,255,0.7);
+  backdrop-filter:blur(24px);
+  z-index:10;flex-shrink:0;
+}
+
+.logo{display:flex;align-items:center;gap:.7rem}
+
+.logo-icon{
+  width:38px;height:38px;
+  background:linear-gradient(135deg,var(--purple),var(--cyan));
+  border-radius:11px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.15rem;
+  animation:icon-pulse 2.5s ease-in-out infinite alternate;
+}
+@keyframes icon-pulse{
+  from{box-shadow:0 0 0 0 rgba(139,92,246,.3)}
+  to{box-shadow:0 0 24px 6px rgba(139,92,246,.18)}
+}
+
+.logo-name{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:1.3rem;font-weight:700;
+  background:linear-gradient(135deg,#fff 0%,var(--purple) 50%,var(--cyan) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.logo-tag{font-size:.68rem;color:var(--muted);margin-top:1px}
+
+.status{
+  display:flex;align-items:center;gap:.4rem;
+  background:rgba(6,182,212,.1);
+  border:1px solid rgba(6,182,212,.25);
+  border-radius:50px;padding:.3rem .85rem;
+  font-size:.75rem;color:var(--cyan);
+}
+.dot{width:6px;height:6px;background:var(--cyan);border-radius:50%;animation:blink 1.5s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+
+/* ── Messages ── */
+.messages{
+  flex:1;overflow-y:auto;
+  padding:2rem;
+  display:flex;flex-direction:column;gap:1.2rem;
+  scroll-behavior:smooth;
+}
+.messages::-webkit-scrollbar{width:4px}
+.messages::-webkit-scrollbar-thumb{background:rgba(139,92,246,.3);border-radius:99px}
+
+/* ── Welcome ── */
+.welcome{
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;flex:1;text-align:center;gap:1.1rem;
+  animation:fadeIn .8s ease both;
+}
+.welcome-icon{
+  width:76px;height:76px;
+  background:linear-gradient(135deg,var(--purple),var(--cyan));
+  border-radius:22px;display:flex;align-items:center;justify-content:center;
+  font-size:2.2rem;
+  box-shadow:0 8px 48px rgba(139,92,246,.35);
+  animation:float 3s ease-in-out infinite;
+}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+
+.welcome h2{
+  font-family:'Space Grotesk',sans-serif;font-size:2rem;font-weight:700;
+  background:linear-gradient(135deg,var(--purple),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.welcome p{color:var(--muted);font-size:.95rem;max-width:420px;line-height:1.65}
+
+.chips{display:flex;flex-wrap:wrap;gap:.55rem;justify-content:center;margin-top:.4rem}
+.chip{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:50px;padding:.45rem 1rem;
+  font-size:.82rem;color:var(--text);cursor:pointer;
+  transition:all .2s;font-family:inherit;
+}
+.chip:hover{
+  background:rgba(139,92,246,.15);
+  border-color:rgba(139,92,246,.45);
+  color:var(--purple);transform:translateY(-2px);
+}
+
+/* ── Message bubbles ── */
+.msg{display:flex;gap:.8rem;animation:slideUp .3s ease both}
+.msg.user{flex-direction:row-reverse}
+
+@keyframes slideUp{
+  from{opacity:0;transform:translateY(14px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+.av{
+  width:36px;height:36px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.9rem;flex-shrink:0;font-weight:600;
+}
+.av-ai{background:linear-gradient(135deg,var(--purple),var(--cyan))}
+.av-user{background:linear-gradient(135deg,var(--pink),var(--purple))}
+
+.bubble{
+  padding:.9rem 1.15rem;border-radius:18px;
+  max-width:68%;line-height:1.65;font-size:.92rem;
+}
+.msg.user .bubble{
+  background:linear-gradient(135deg,var(--purple),var(--pink));
+  color:#fff;border-radius:18px 18px 4px 18px;
+  box-shadow:0 4px 24px rgba(139,92,246,.3);
+}
+.msg.ai .bubble{
+  background:rgba(255,255,255,.85);
+  border:1px solid var(--border);
+  backdrop-filter:blur(12px);
+  border-radius:18px 18px 18px 4px;
+  box-shadow:0 2px 16px rgba(139,92,246,.08);
+  color:var(--text);
+}
+
+/* ── Typing dots ── */
+.typing{display:flex;gap:5px;padding:.4rem 0;align-items:center}
+.tdot{width:8px;height:8px;border-radius:50%;animation:bounce 1.2s ease-in-out infinite}
+.tdot:nth-child(1){background:var(--purple)}
+.tdot:nth-child(2){background:var(--cyan);animation-delay:.2s}
+.tdot:nth-child(3){background:var(--pink);animation-delay:.4s}
+@keyframes bounce{
+  0%,80%,100%{transform:translateY(0);opacity:.4}
+  40%{transform:translateY(-9px);opacity:1}
+}
+
+/* ── Sources ── */
+.src-btn{
+  display:inline-flex;align-items:center;gap:.3rem;
+  font-size:.74rem;color:var(--muted);cursor:pointer;
+  margin-top:.5rem;padding:.28rem .6rem;
+  border-radius:6px;border:1px solid transparent;
+  background:none;font-family:inherit;transition:all .2s;
+}
+.src-btn:hover{color:var(--cyan);border-color:rgba(6,182,212,.3);background:rgba(6,182,212,.06)}
+
+.src-list{display:none;flex-direction:column;gap:.4rem;margin-top:.5rem;max-width:68%}
+.src-list.open{display:flex;animation:fadeIn .25s ease}
+
+.src-item{
+  background:rgba(255,255,255,.7);
+  border:1px solid var(--border);
+  border-left:3px solid var(--purple);
+  border-radius:8px;padding:.6rem .9rem;
+  font-size:.79rem;color:var(--muted);line-height:1.5;
+  transition:border-left-color .2s;
+}
+.src-item:hover{border-left-color:var(--cyan)}
+
+/* ── Input ── */
+.input-area{
+  padding:1.2rem 2rem 1.5rem;
+  border-top:1px solid var(--border);
+  background:rgba(255,255,255,0.7);
+  backdrop-filter:blur(24px);
+  flex-shrink:0;
+}
+.input-wrap{
+  display:flex;gap:.75rem;align-items:flex-end;
+  background:rgba(255,255,255,.9);
+  border:1.5px solid var(--border);
+  border-radius:16px;padding:.75rem 1rem;
+  transition:border-color .2s,box-shadow .2s;
+  box-shadow:0 2px 20px rgba(139,92,246,.08);
+}
+.input-wrap:focus-within{
+  border-color:rgba(139,92,246,.5);
+  box-shadow:0 0 0 4px rgba(139,92,246,.1);
+}
+#qinput{
+  flex:1;background:none;border:none;outline:none;
+  color:#1e1b4b;font-family:'Inter',sans-serif;
+  font-size:.94rem;resize:none;
+  min-height:24px;max-height:120px;line-height:1.55;
+}
+#qinput::placeholder{color:var(--muted)}
+
+.send{
+  width:40px;height:40px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--purple),var(--cyan));
+  border:none;border-radius:11px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:opacity .2s,transform .15s;
+}
+.send:hover{opacity:.85;transform:scale(1.06)}
+.send:active{transform:scale(.94)}
+.send:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.send svg{width:18px;height:18px;fill:#fff}
+
+.hint{text-align:center;font-size:.71rem;color:var(--muted);margin-top:.55rem}
+
+/* ── Upload button ── */
+.upload-btn{
+  display:inline-flex;align-items:center;gap:.4rem;
+  background:linear-gradient(135deg,var(--purple),var(--cyan));
+  color:#fff;border-radius:50px;padding:.35rem .9rem;
+  font-size:.78rem;font-weight:500;cursor:pointer;
+  transition:opacity .2s,transform .15s;white-space:nowrap;
+}
+.upload-btn:hover{opacity:.85;transform:translateY(-1px)}
+.upload-btn svg{width:14px;height:14px;stroke:#fff}
+.upload-btn.loading{opacity:.6;pointer-events:none}
+
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+</style>
+</head>
+<body>
+
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+
+<!-- Header -->
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">✦</div>
+    <div>
+      <div class="logo-name">IntelliDoc</div>
+      <div class="logo-tag">AI Document Intelligence · Powered by Gemini</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:.75rem">
+    <div class="status" id="status-badge" style="{{ 'background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.3);color:#d97706;' if not filename else '' }}">
+      <div class="dot" style="{{ 'background:#d97706;' if not filename else '' }}"></div>
+      <span id="status-text">{{ 'Upload a PDF to begin' if not filename else (chunk_count|string + ' chunks · ' + filename) }}</span>
+    </div>
+    <label class="upload-btn" title="Upload a new PDF">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      Upload PDF
+      <input type="file" accept=".pdf" id="pdf-input" onchange="uploadPDF(this)" style="display:none">
+    </label>
+  </div>
+</div>
+
+<!-- Messages -->
+<div class="messages" id="msgs">
+  <div class="welcome" id="welcome">
+    {% if filename %}
+      <div class="welcome-icon">✦</div>
+      <h2>Ask IntelliDoc Anything</h2>
+      <p>Your document is analyzed and ready. Ask any question and get an intelligent, grounded answer instantly.</p>
+      <div class="chips">
+        <button class="chip" onclick="useSuggestion(this)">What topics are covered?</button>
+        <button class="chip" onclick="useSuggestion(this)">Summarize the document</button>
+        <button class="chip" onclick="useSuggestion(this)">What is the main idea?</button>
+      </div>
+    {% else %}
+      <div class="welcome-icon">📄</div>
+      <h2>Upload a PDF to Begin</h2>
+      <p>Click <b>Upload PDF</b> in the top right to load your document. IntelliDoc will read and index it so you can ask questions instantly.</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Input -->
+<div class="input-area">
+  <div class="input-wrap">
+    <textarea id="qinput" placeholder="Ask a question about your document..." rows="1"
+      onkeydown="handleKey(event)" oninput="resize(this)"></textarea>
+    <button class="send" id="sendbtn" onclick="send()">
+      <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+    </button>
+  </div>
+  <div class="hint">Enter to send &nbsp;·&nbsp; Shift+Enter for new line</div>
+</div>
+
+<script>
+const msgs = document.getElementById('msgs');
+const inp  = document.getElementById('qinput');
+const btn  = document.getElementById('sendbtn');
+
+function resize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,120)+'px'}
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}}
+function useSuggestion(el){inp.value=el.textContent.trim();send()}
+function scroll(){msgs.scrollTop=msgs.scrollHeight}
+function removeWelcome(){const w=document.getElementById('welcome');if(w)w.remove()}
+
+// Load chat history on page open
+async function loadHistory(){
+  try{
+    const r=await fetch('/history');
+    const history=await r.json();
+    if(history.length===0) return;
+    removeWelcome();
+    for(const msg of history){
+      const isUser=msg.role==='user';
+      const id='m'+Math.random().toString(36).slice(2);
+      const d=document.createElement('div');
+      d.className='msg '+(isUser?'user':'ai');
+      d.id=id;
+      d.innerHTML=`
+        <div class="av ${isUser?'av-user':'av-ai'}">${isUser?'👤':'✦'}</div>
+        <div>
+          <div class="bubble">${msg.content.replace(/\n/g,'<br>')}</div>
+          ${!isUser&&msg.sources&&msg.sources.length?`
+            <button class="src-btn" onclick="toggleSrc('${id}')">▸ View sources (${msg.sources.length})</button>
+            <div class="src-list" id="s${id}">
+              ${msg.sources.map((s,i)=>`<div class="src-item"><b>#${i+1}</b> ${s}</div>`).join('')}
+            </div>
+          `:''}
+        </div>`;
+      msgs.appendChild(d);
+    }
+    scroll();
+  }catch(e){console.error('Failed to load history',e)}
+}
+
+async function clearHistory(){
+  await fetch('/clear_history',{method:'POST'});
+  msgs.innerHTML=`<div class="welcome" id="welcome">
+    <div class="welcome-icon">✦</div>
+    <h2>Ask IntelliDoc Anything</h2>
+    <p>Your document is analyzed and ready. Ask any question and get an intelligent, grounded answer instantly.</p>
+    <div class="chips">
+      <button class="chip" onclick="useSuggestion(this)">What topics are covered?</button>
+      <button class="chip" onclick="useSuggestion(this)">Summarize the document</button>
+      <button class="chip" onclick="useSuggestion(this)">What is the main idea?</button>
+    </div>
+  </div>`;
+}
+
+window.addEventListener('DOMContentLoaded', loadHistory);
+
+function addMsg(role,html,sources){
+  removeWelcome();
+  const id='m'+Date.now();
+  const isUser=role==='user';
+  const d=document.createElement('div');
+  d.className='msg '+(isUser?'user':'ai');
+  d.id=id;
+  d.innerHTML=`
+    <div class="av ${isUser?'av-user':'av-ai'}">${isUser?'👤':'✦'}</div>
+    <div>
+      <div class="bubble">${html}</div>
+      ${!isUser&&sources?`
+        <button class="src-btn" onclick="toggleSrc('${id}')">▸ View sources (${sources.length})</button>
+        <div class="src-list" id="s${id}">
+          ${sources.map((s,i)=>`<div class="src-item"><b>#${i+1}</b> ${s}</div>`).join('')}
+        </div>
+      `:''}
+    </div>`;
+  msgs.appendChild(d);scroll();
+}
+
+function addTyping(){
+  removeWelcome();
+  const d=document.createElement('div');
+  d.className='msg ai';d.id='typing';
+  d.innerHTML=`
+    <div class="av av-ai">✦</div>
+    <div class="bubble">
+      <div class="typing">
+        <div class="tdot"></div><div class="tdot"></div><div class="tdot"></div>
+      </div>
+    </div>`;
+  msgs.appendChild(d);scroll();
+}
+
+function rmTyping(){const t=document.getElementById('typing');if(t)t.remove()}
+
+function toggleSrc(id){
+  const el=document.getElementById('s'+id);
+  const b=el.previousElementSibling;
+  el.classList.toggle('open');
+  b.textContent=el.classList.contains('open')?b.textContent.replace('▸','▾'):b.textContent.replace('▾','▸');
+}
+
+async function uploadPDF(input){
+  const file=input.files[0];if(!file)return;
+  const label=document.querySelector('.upload-btn');
+  const statusText=document.getElementById('status-text');
+  label.classList.add('loading');
+  label.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg> Processing...`;
+  statusText.textContent='Embedding new PDF...';
+  const form=new FormData();form.append('file',file);
+  try{
+    const r=await fetch('/upload',{method:'POST',body:form});
+    const data=await r.json();
+    if(data.error){alert(data.error)}
+    else{
+      statusText.textContent=`${data.chunk_count} chunks · ${data.filename}`;
+      addMsg('ai',`✦ New document loaded: <b>${data.filename}</b><br>${data.chunk_count} chunks ready. Ask me anything!`,null);
+    }
+  }catch(e){alert('Upload failed. Please try again.')}
+  label.classList.remove('loading');
+  label.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Upload PDF<input type="file" accept=".pdf" id="pdf-input" onchange="uploadPDF(this)" style="display:none">`;
+  input.value='';
+}
+
+async function send(){
+  const q=inp.value.trim();if(!q)return;
+  inp.value='';inp.style.height='auto';btn.disabled=true;
+  addMsg('user',q.replace(/\n/g,'<br>'));
+  addTyping();
+  try{
+    const r=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q})});
+    const data=await r.json();
+    rmTyping();
+    if(data.error){addMsg('ai',`<b>Server error:</b> ${data.error}`,null)}
+    else{addMsg('ai',data.answer.replace(/\n/g,'<br>'),data.sources)}
+  }catch(e){rmTyping();addMsg('ai',`<b>Error:</b> ${e.message}`,null)}
+  btn.disabled=false;inp.focus();scroll();
+}
+</script>
+</body>
+</html>
